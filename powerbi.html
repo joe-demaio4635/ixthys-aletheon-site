@@ -31,24 +31,57 @@
 
 <section class="content">
     <h2>My Power BI Work</h2>
-    <p>Interactive dashboards, data modeling, DAX calculations, and insights.</p>
+    <p>Interactive dashboards, star-schema data modeling, DAX calculations, and automated data quality workflows.</p>
 
-    <!-- Add your embedded Power BI reports here -->
-         <h2>Tailwind Traders Report</h2>
+    <hr>
 
-<iframe
-    title="Tailwind Traders Report"
-    width="1140"
-    height="541"
-    src="https://app.powerbi.com/reportEmbed?reportId=9b27ad89-8b2f-48fb-b8b4-5fded79bcb65&autoAuth=true&ctid=ef19e3eb-0e72-4444-9857-0a5df69c67a9"
-    frameborder="0"
-    allowfullscreen="true">
-</iframe>
+    <h2>Case Study: Enterprise BI &amp; Analytics SaaS Revenue Model</h2>
+    <p><strong>Tech Stack:</strong> SQL Server (T-SQL), Power Query (M), Power BI Desktop, DAX</p>
+
+    <h3>1. Business Problem</h3>
+    <p>An enterprise BI and data analytics software provider needed a unified executive reporting model across 5 years of historical transactions (20,000 sales records) covering 12 core software suites, compliance add-ons, and professional services across 51 U.S. territories. Raw CRM and billing extracts contained staging duplicates, unmapped foreign keys, and revenue calculation discrepancies that would distort executive KPIs if loaded directly into Power BI.</p>
+
+    <h3>2. Data Quality &amp; Remediation Pipeline (SQL Server &rarr; Power Query)</h3>
+    <p>Rather than masking dirty data with visual-level filters, staging tables are validated and standardized upstream before entering the Power BI semantic model:</p>
+    <ul>
+        <li><strong>Customer Deduplication (<code>stg_DimCustomer</code>):</strong> Standardized formatting (<code>TRIM</code>/<code>UPPER</code>) and used window functions (<code>ROW_NUMBER() OVER (PARTITION BY CustomerID ...)</code>) to resolve 20 duplicate and malformed staging records out of 5,020 rows into a clean <code>DimCustomer</code> dimension.</li>
+        <li><strong>Referential Integrity &amp; Orphan Handling (<code>FactSales</code>):</strong> Audited nullable <code>CustomerID</code> and <code>RegionID</code> keys against dimension tables, mapping missing attributes to an explicit <em>"Unassigned / Unknown"</em> dimension member so fact totals never drop out of visuals.</li>
+        <li><strong>Revenue Reconciliation:</strong> Validated stored <code>Revenue</code> values against <code>Quantity * UnitPrice</code> to flag and correct null or mismatched line totals prior to reporting.</li>
+    </ul>
+
+    <h3>3. Star Schema &amp; Core DAX Measures</h3>
+    <p>The cleaned model connects <code>FactSales</code> to four single-direction lookup dimensions (<code>DimCustomer</code>, <code>DimProduct</code>, <code>DimRegion</code>, and <code>DimDate</code>) to support clean filter propagation and core metrics:</p>
+    <ul>
+        <li><strong>Total Revenue &amp; ARR Mix:</strong> Segments recurring software licensing (<em>Core BI Enterprise Suite</em>, <em>Departmental Analytics Seat</em>) vs. implementation and compliance services (<em>HIPAA &amp; Compliance Audit Pack</em>, <em>Data Warehouse Modernization</em>).</li>
+        <li><strong>YoY Revenue Growth %:</strong> Time-intelligence calculations built on a contiguous 5-year <code>DimDate</code> calendar (1,826 days).</li>
+        <li><strong>Data Exception Rate %:</strong> Tracks quarantined or defaulted records as a percentage of total ingested rows for ongoing governance.</li>
+    </ul>
+
+    <h3>4. Planned Report Architecture</h3>
+    <ul>
+        <li><strong>Page 1 — Executive Revenue Overview:</strong> Total bookings, YoY growth trend, software vs. services revenue split, and top-performing products.</li>
+        <li><strong>Page 2 — Territory &amp; Industry Performance:</strong> Regional heatmap across 50 states + DC, Territory Manager scorecards, and customer segment breakdown.</li>
+        <li><strong>Page 3 — Data Quality &amp; Exception Audit:</strong> Ingestion row-count reconciliation, duplicate customer log, and unmapped key tracking.</li>
+    </ul>
+    <p><em>Status: SQL Server staging remediation and Power BI semantic model in active development; interactive report embed coming soon.</em></p>
+
+    <hr>
+
+    <!-- Existing Embedded Power BI Report -->
+    <h2>Tailwind Traders Report</h2>
+    <iframe
+        title="Tailwind Traders Report"
+        width="1140"
+        height="541"
+        src="https://app.powerbi.com/reportEmbed?reportId=9b27ad89-8b2f-48fb-b8b4-5fded79bcb65&autoAuth=true&ctid=ef19e3eb-0e72-4444-9857-0a5df69c67a9"
+        frameborder="0"
+        allowfullscreen="true">
+    </iframe>
 
 </section>
 
 <footer>
-    <p>© 2026 Joseph DeMaio — Data & BI Analyst</p>
+    <p>© 2026 Joseph DeMaio — Data &amp; BI Analyst</p>
 </footer>
 <script src="assets/js/main.js"></script>
 </body>
