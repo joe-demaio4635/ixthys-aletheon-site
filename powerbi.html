@@ -50,24 +50,25 @@
     </ul>
 
     <h4>Power Query Profiling: Before &amp; After Remediation</h4>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin: 1.5rem 0;">
+    <div style="display: grid; grid-template-columns: 1fr; gap: 1.75rem; margin: 1.5rem 0;">
         <figure style="margin: 0;">
             <img src="assets/img/DimCustomerBefore.png" alt="DimCustomer Before Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
-            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>DimCustomer (Before):</strong> Raw staging extract showing duplicate customer records and inconsistent state formatting.</figcaption>
+            <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>DimCustomer (Before):</strong> Raw staging extract showing duplicate customer records and inconsistent state formatting.</figcaption>
         </figure>
         <figure style="margin: 0;">
             <img src="assets/img/DimCustomerAfter.png" alt="DimCustomer After Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
-            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>DimCustomer (After):</strong> Deduplicated 5,000 unique customer records with <code>StateQualityFlag</code> audit column.</figcaption>
+            <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>DimCustomer (After):</strong> Deduplicated 5,000 unique customer records with <code>StateQualityFlag</code> audit column.</figcaption>
         </figure>
         <figure style="margin: 0;">
             <img src="assets/img/FactSalesBefore.png" alt="FactSales Before Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
-            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>FactSales (Before):</strong> Column quality profiling exposing 2% empty/unmapped <code>RegionID</code> foreign keys.</figcaption>
+            <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>FactSales (Before):</strong> Column quality profiling exposing 2% empty/unmapped <code>RegionID</code> foreign keys.</figcaption>
         </figure>
         <figure style="margin: 0;">
             <img src="assets/img/FactSalesAfter.png" alt="FactSales After Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
-            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>FactSales (After):</strong> Clean 20,000-row fact table with <code>RegionQualityFlag</code> preserving full revenue reconciliation.</figcaption>
+            <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>FactSales (After):</strong> Clean 20,000-row fact table with <code>RegionQualityFlag</code> preserving full revenue reconciliation.</figcaption>
         </figure>
     </div>
+
 
     <h3>3. Star Schema &amp; Core DAX Measures</h3>
     <p>The cleaned model connects <code>FactSales</code> to four single-direction lookup dimensions (<code>DimCustomer</code>, <code>DimProduct</code>, <code>DimRegion</code>, and <code>DimDate</code>) to support clean filter propagation and core metrics:</p>
