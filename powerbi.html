@@ -39,39 +39,71 @@
     <p><strong>Tech Stack:</strong> SQL Server (T-SQL), Power Query (M), Power BI Desktop, DAX</p>
 
     <h3>1. Business Problem</h3>
-    <p>An enterprise BI and data analytics software provider needed a unified executive reporting model across 5 years of historical transactions (20,000 sales records) covering 12 core software suites, compliance add-ons, and professional services across 51 U.S. territories. Raw CRM and billing extracts contained staging duplicates, unmapped foreign keys, and revenue calculation discrepancies that would distort executive KPIs if loaded directly into Power BI.</p>
+    <p>An enterprise BI and data analytics software provider needed a unified executive reporting model across 5 years of historical transactions (20,000 sales records totaling <strong>$918.36M</strong>) covering 12 core software suites, compliance add-ons, and professional services across 51 U.S. territories. Raw CRM and billing extracts contained staging duplicates, unmapped foreign keys, and invalid state codes that would distort executive KPIs if loaded directly into Power BI.</p>
 
     <h3>2. Data Quality &amp; Remediation Pipeline (SQL Server &rarr; Power Query)</h3>
-    <p>Rather than masking dirty data with visual-level filters, staging tables are validated and standardized upstream before entering the Power BI semantic model:</p>
+    <p>Rather than hiding dirty data with visual-level filters, staging tables were profiled, validated, and standardized upstream before entering the Power BI semantic model:</p>
     <ul>
-        <li><strong>Customer Deduplication (<code>stg_DimCustomer</code>):</strong> Standardized formatting (<code>TRIM</code>/<code>UPPER</code>) and used window functions (<code>ROW_NUMBER() OVER (PARTITION BY CustomerID ...)</code>) to resolve 20 duplicate and malformed staging records out of 5,020 rows into a clean <code>DimCustomer</code> dimension.</li>
-        <li><strong>Referential Integrity &amp; Orphan Handling (<code>FactSales</code>):</strong> Audited nullable <code>CustomerID</code> and <code>RegionID</code> keys against dimension tables, mapping missing attributes to an explicit <em>"Unassigned / Unknown"</em> dimension member so fact totals never drop out of visuals.</li>
-        <li><strong>Revenue Reconciliation:</strong> Validated stored <code>Revenue</code> values against <code>Quantity * UnitPrice</code> to flag and correct null or mismatched line totals prior to reporting.</li>
+        <li><strong>Customer Deduplication &amp; State Validation (<code>DimCustomer</code>):</strong> Standardized formatting (<code>TRIM</code>/<code>UPPER</code>), resolved 20 duplicate staging records (5,020 &rarr; 5,000 unique customer IDs), and flagged 81 non-standard state codes via <code>StateQualityFlag</code>.</li>
+        <li><strong>Referential Integrity &amp; Orphan Handling (<code>FactSales</code>):</strong> Audited nullable <code>RegionID</code> keys across 20,000 sales rows, flagging 330 unmapped records (98.35% region data completeness) via <code>RegionQualityFlag</code> so total revenue reconciles 100%.</li>
+        <li><strong>Revenue Reconciliation:</strong> Validated stored <code>Revenue</code> values against <code>Quantity * UnitPrice</code> prior to reporting.</li>
     </ul>
+
+    <h4>Power Query Profiling: Before &amp; After Remediation</h4>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin: 1.5rem 0;">
+        <figure style="margin: 0;">
+            <img src="assets/img/DimCustomerBefore.png" alt="DimCustomer Before Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>DimCustomer (Before):</strong> Raw staging extract showing duplicate customer records and inconsistent state formatting.</figcaption>
+        </figure>
+        <figure style="margin: 0;">
+            <img src="assets/img/DimCustomerAfter.png" alt="DimCustomer After Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>DimCustomer (After):</strong> Deduplicated 5,000 unique customer records with <code>StateQualityFlag</code> audit column.</figcaption>
+        </figure>
+        <figure style="margin: 0;">
+            <img src="assets/img/FactSalesBefore.png" alt="FactSales Before Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>FactSales (Before):</strong> Column quality profiling exposing 2% empty/unmapped <code>RegionID</code> foreign keys.</figcaption>
+        </figure>
+        <figure style="margin: 0;">
+            <img src="assets/img/FactSalesAfter.png" alt="FactSales After Power Query Cleaning" style="width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+            <figcaption style="font-size: 0.85rem; color: #555; margin-top: 0.4rem;"><strong>FactSales (After):</strong> Clean 20,000-row fact table with <code>RegionQualityFlag</code> preserving full revenue reconciliation.</figcaption>
+        </figure>
+    </div>
 
     <h3>3. Star Schema &amp; Core DAX Measures</h3>
     <p>The cleaned model connects <code>FactSales</code> to four single-direction lookup dimensions (<code>DimCustomer</code>, <code>DimProduct</code>, <code>DimRegion</code>, and <code>DimDate</code>) to support clean filter propagation and core metrics:</p>
     <ul>
-        <li><strong>Total Revenue &amp; ARR Mix:</strong> Segments recurring software licensing (<em>Core BI Enterprise Suite</em>, <em>Departmental Analytics Seat</em>) vs. implementation and compliance services (<em>HIPAA &amp; Compliance Audit Pack</em>, <em>Data Warehouse Modernization</em>).</li>
-        <li><strong>YoY Revenue Growth %:</strong> Time-intelligence calculations built on a contiguous 5-year <code>DimDate</code> calendar (1,826 days).</li>
-        <li><strong>Data Exception Rate %:</strong> Tracks quarantined or defaulted records as a percentage of total ingested rows for ongoing governance.</li>
+        <li><strong>Reconciled vs. Unknown Revenue:</strong> Separates <strong>$906.43M (98.7%)</strong> in valid territory revenue from <strong>$11.92M (1.3%)</strong> in unmapped territory records.</li>
+        <li><strong>YoY Revenue Growth %:</strong> Time-intelligence calculations built on a contiguous 5-year <code>DimDate</code> calendar (1,826 days), tracking <strong>$918.36M</strong> against <strong>$730.61M</strong> prior-year revenue (<strong>25.70% YoY growth</strong>).</li>
+        <li><strong>Segment &amp; Product Mix:</strong> Interactive slicing across <em>Enterprise</em>, <em>Mid Market</em>, and <em>Small Business</em> accounts across 12 SaaS and data modernization offerings.</li>
     </ul>
 
-    <h3>4. Planned Report Architecture</h3>
-    <ul>
-        <li><strong>Page 1 — Executive Revenue Overview:</strong> Total bookings, YoY growth trend, software vs. services revenue split, and top-performing products.</li>
-        <li><strong>Page 2 — Territory &amp; Industry Performance:</strong> Regional heatmap across 50 states + DC, Territory Manager scorecards, and customer segment breakdown.</li>
-        <li><strong>Page 3 — Data Quality &amp; Exception Audit:</strong> Ingestion row-count reconciliation, duplicate customer log, and unmapped key tracking.</li>
-    </ul>
-    <p><em>Status: SQL Server staging remediation and Power BI semantic model in active development; interactive report embed coming soon.</em></p>
+    <figure style="margin: 1.5rem 0;">
+        <img src="assets/img/Model.png" alt="Power BI Star Schema Data Model" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+        <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>Star Schema Semantic Model:</strong> <code>FactSales</code> connected via single-direction <code>1:*</code> relationships to <code>DimCustomer</code>, <code>DimProduct</code>, <code>DimRegion</code>, and <code>DimDate</code>.</figcaption>
+    </figure>
+
+    <h3>4. Report Pages &amp; Visual Highlights</h3>
+
+    <h4>Page 1 &mdash; Enterprise SaaS Revenue &amp; Data Quality Audit</h4>
+    <p>Tracks total revenue ($918.36M), reconciled vs. unknown region revenue ($906.43M vs. $11.92M), region data completeness (98.35%), exception counts (330 invalid region rows, 81 invalid customer states), and product-level revenue across customer segments.</p>
+    <figure style="margin: 1.5rem 0;">
+        <img src="assets/img/pbi-dq-audit.png" alt="Enterprise SaaS Revenue and Data Quality Audit Dashboard" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+        <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>Page 1:</strong> Revenue reconciliation donut chart highlighting the 1.3% ($11.92M) unknown-region exception slice alongside product revenue rankings.</figcaption>
+    </figure>
+
+    <h4>Page 2 &mdash; Executive Sales &amp; Regional Performance</h4>
+    <p>Monitors cumulative and year-over-year performance ($918.36M total revenue vs. $730.61M prior year, +25.70% YoY growth across 20K orders), monthly revenue trends, and Top 10 revenue-generating states led by California, Texas, Florida, New York, and Pennsylvania.</p>
+    <figure style="margin: 1.5rem 0;">
+        <img src="assets/img/pbi-exsales-rp.png" alt="Executive Sales and Regional Performance Dashboard" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px;">
+        <figcaption style="font-size: 0.9rem; color: #555; margin-top: 0.5rem;"><strong>Page 2:</strong> Monthly YoY revenue comparison and Top 10 states breakdown with interactive year filtering.</figcaption>
+    </figure>
 
     <hr>
-
 
 </section>
 
 <footer>
-    <p>© 2026 Joseph DeMaio — Data &amp; BI Analyst</p>
+    <p>&copy; 2026 Joseph DeMaio &mdash; Data &amp; BI Analyst</p>
 </footer>
 <script src="assets/js/main.js"></script>
 </body>
